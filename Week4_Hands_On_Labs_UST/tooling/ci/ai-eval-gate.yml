@@ -1,0 +1,81 @@
+# ---------------------------------------------------------------------------
+# AI evaluation CI gate - copy to .github/workflows/ai-eval-gate.yml
+#
+# Tiered, like the scoring pyramid:
+#   Tier 1-2  deterministic + statistical  -> every PR, no secrets, ~1 min
+#   Tier 3    LLM-as-judge RAG Triad        -> nightly + on demand, needs a judge key
+#
+# Paths assume this repo layout:  labkit.py, tooling/{promptfoo,deepeval,ragas,ci}/
+# ---------------------------------------------------------------------------
+name: ai-eval-gate
+
+on:
+  pull_request:
+    paths: ["prompts/**", "tooling/**", "labkit.py", "src/**"]
+  schedule:
+    - cron: "17 2 * * *"          # nightly judge-based eval (02:17 UTC)
+  workflow_dispatch:
+
+concurrency:
+  group: ai-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EVAL_TRIALS: "10"               # non-determinism: trials per golden case (see Lab 1 / Lab 5)
+  PROMPTFOO_DISABLE_TELEMETRY: "1"
+  DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+
+jobs:
+  deterministic-evals:
+    name: Tier 1-2 · DeepEval deterministic suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install deepeval pytest numpy pandas
+      - name: Golden set, N trials per case, per-category pass^k / min-pass rules
+        run: pytest tooling/deepeval/test_support_bot.py -q --junitxml=deepeval-junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: deepeval-junit, path: deepeval-junit.xml }
+
+  promptfoo-gate:
+    name: Tier 1-2 · Promptfoo + statistical gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install numpy pandas
+      - name: Run Promptfoo (repeat for non-determinism; gate.py decides, not the raw exit code)
+        env:
+          PROMPTFOO_FAILED_TEST_EXIT_CODE: "0"
+        run: npx -y promptfoo@latest eval -c tooling/promptfoo/promptfooconfig.yaml --repeat ${{ env.EVAL_TRIALS }} --no-cache -o results.json
+      - name: Per-category statistical gate (Wilson lower bound, pass^k, contract floor)
+        run: python tooling/ci/gate.py results.json --provider support-bot-v2-candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: promptfoo-results, path: results.json }
+
+  rag-triad-nightly:
+    name: Tier 3 · RAGAS triad (LLM-as-judge)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "ragas>=0.2" langchain-openai numpy pandas
+      - run: python tooling/ragas/ragas_eval.py --judge openai --pipeline healthy
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ragas-scores, path: outputs/ }
+
+# Branch protection: mark "deterministic-evals" and "promptfoo-gate" as REQUIRED checks.
+# DORA: record each production deploy + any rollback/hotfix so change-failure-rate can be
+# computed and the gate thresholds re-calibrated quarterly (Lab 5).

@@ -1,0 +1,15 @@
+# Core: all six labs run with only these
+numpy>=1.24
+pandas>=2.0
+matplotlib>=3.7
+scipy>=1.10
+jupyterlab>=4.0
+ipywidgets>=8.0          # optional sliders in Lab 5
+
+# Tooling kit (tooling/): install when you reach it
+# deepeval>=1.0
+# pytest>=8.0
+# ragas>=0.2
+# langchain-openai        # RAGAS judge via OpenAI-compatible API
+# langchain-ollama        # RAGAS judge via local Ollama
+# Promptfoo is a Node tool:  npm install -g promptfoo   (or: npx promptfoo@latest ...)
