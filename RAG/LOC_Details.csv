@@ -1,0 +1,17 @@
+Monthly Master File Suite,,,,,,,,Monthly EXPIN (DB2) Load Suite,,,,,,
+Jobs,LOC,Procs,LOC,Program,Type,LOC,,Jobs,LOC,Procs,LOC,Program,Type ,LOC
+Job 1,10,Proc 1,76,,,,,Job 1,10, Proc 1,155,,,
+Job 2,10,Proc 2,80,,,,,Job 2,10,Proc 2,100,,,
+Job 3,10,Proc 3,150, PGM 1,COBOL,550,,Job 3,10,Proc 3,150,DB2 Program,IBM Utility to Unload from Table,
+Job 4,10,Proc 4,140,PGM 2,COBOL,2500,,Job 4,10,Proc 4,100,PGM 1,COBOL,3000
+Job 5 ,10,Proc 5,250,PGM 3,COBOL,800,,Job 5,10,Proc 5,150,PGM 2,COBOL,2000
+Job 6 ,10,Proc 6,300,PGM 4,COBOL,5100,,Job 6,10,Proc 6,100,PGM 3,COBOL (Main),3000
+Job 7 ,10,Proc 7,300,PGM 5,COBOL,900,,,,,,PGM 3a,COBOL (Called Program),3000
+Job 8,10,Proc 8,100,PGM 6,COBOL,500,,,,,,PGM 3b,COBOL (Called Program),4000
+Job 9,10,Proc 9,75,,,,,,,,,PGM 3c,COBOL (Called Program),700
+Job 10,10,Proc 10,370,PGM 7,COBOL,1300,,Job 7,10,Proc 7,150,,,
+,,,,PGM 8,COBOL,9000,,,70,,905,,,15700
+Job 11,10,Proc 11,50,,,,,,,,,,,
+Job 12 ,10,Proc 12 ,100,PGM 9,COBOL,1000,,,,,,,,
+,,,,PGM 10,COBOL,500,,,,,,,,
+,120,,1991,,,22150,,,,,,,,
