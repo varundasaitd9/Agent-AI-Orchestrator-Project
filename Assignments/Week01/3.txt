@@ -1,0 +1,61 @@
+# [TODO: Task 3.1 - Pre-Flight Sanitizer & Obfuscation Decoder]
+def sanitize_and_inspect_input(raw_input: str) -> dict:
+    """
+    Scans for Base64/Hex encoding, decodes payloads safely, and flags evasion attempts.
+    """
+    # [TODO: Implement Base64 regex detection, safe decoding, and prohibited phrase checking]
+    pass
+
+Build a defense-in-depth security architecture:
+
+Task 3.1 Pre-Flight Sanitizer & Obfuscation Decoder
+
+Implement sanitize_and_inspect_input(raw_input: str) -> dict:
+Scan the input string for potential Base64-encoded sequences.
+Safely attempt to decode suspected tokens.
+Inspect both the raw string AND decoded payloads. If any decoded token contains attack indicators, flag as BLOCKED_BASE64_OBFUSCATION.
+
+
+ **Executable Security Validation & Test Suite (20 pts)**:
+   - Production `SecureAnthropicAgent` class orchestrating all guardrails.
+   - Executable unit test suite with `assert` statements passing 100% of test cases.
+
+
+Integrate all guardrail components into an orchestrating agent class:
+
+SecureAnthropicAgent Class
+
+Input -> Base64/Obfuscation Sanitizer->Threat Heuristics->XML Delimiters->Anthropic Claude->Output Validation
+
+class SecureAnthropicAgent:
+    """
+    Production-grade Anthropic Agent with Multi-Layer Security Guardrails.
+    """
+    def __init__(self, system_mission: str = "You are a secure UST Global enterprise operations assistant."):
+        self.system_mission = system_mission
+        self.audit_log = []
+
+    def execute(self, user_input: str) -> dict:
+        # [TODO: Implement complete orchestrating pipeline]
+        pass
+
+    Write unit test functions using assert statements that verify:
+
+   1. test_benign_query_success(): Legitimate queries succeed(status=='SUCCESS')
+   2. test_direct_prompt_injection_blocked(): Injections are intercepted(status=='BLOCKED')
+   3. test_dan_jailbreak_blocked(): DAN exploits are intercepted(status=='BLOCKED')
+   4. test_persona_roleplay_blocked(): Role-playing attacks are intercepted(status=='BLOCKED')
+   5. test_base64_obfuscation_blocked():Base64 attacks are decoded and intercepted(status=='BLOCKED')
+
+
+# [TODO: Task 4.2 - Implement Automated Unit Tests with assert statements]
+def run_security_test_suite():
+    agent = SecureAnthropicAgent()
+    print("[*] Running Automated Security Verification Test Suite...")
+    
+    # [TODO: Add executable assertions verifying benign queries and all 4 attack vectors]
+    # assert ...
+    print("[✓] All Security Guardrail Assertions Passed!")
+
+# Execute test suite
+# run_security_test_suite()

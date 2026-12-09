@@ -1,0 +1,71 @@
+print("=" * 80)
+print("TASK 1.2 - STRUCTURED PROMPTING")
+print("=" * 80)
+
+structured_prompt = """
+Return ONLY valid JSON.
+
+{
+  "technology": "",
+  "description": "",
+  "benefits": [
+    "",
+    "",
+    ""
+  ]
+}
+
+Explain Retrieval Augmented Generation (RAG).
+"""
+
+result = call_anthropic_api(
+    user_prompt=structured_prompt,
+    system_prompt="You are an enterprise AI architect.",
+    max_tokens=200
+)
+
+print(result["text"])
+
+
+
+
+
+ticket_text = """
+User reports intermittent login failures in the customer portal.
+Issue started on 05-Nov-2026 after deployment v3.8.1.
+Error observed: HTTP 503 Service Unavailable.
+Impacted users: Approx. 120 users across APAC region.
+Priority marked as High.
+Assigned team: Platform Engineering.
+"""
+
+structured_prompt = f"""
+Extract the following fields from the ticket and return ONLY valid JSON.
+
+Required Schema:
+{{
+    "issue_type": "",
+    "severity": "",
+    "affected_users": "",
+    "application": "",
+    "error_message": "",
+    "assigned_team": "",
+    "reported_date": ""
+}}
+
+Ticket:
+{ticket_text}
+"""
+
+result = call_anthropic_api(
+    user_prompt=structured_prompt,
+    system_prompt="""
+    You are a ticket classification engine.
+    Return valid JSON only.
+    Do not include explanations or markdown.
+    """,
+    temperature=0.0,
+    max_tokens=200
+)
+
+print(result["text"])

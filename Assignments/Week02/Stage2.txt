@@ -1,0 +1,48 @@
+Overlapping Chunking
+
+Task: Implement chunk_documents(docs, chunk_size=400, overlap=80) preserving chunk_id,doc_id,filename, and text.
+
+def chunk_documents(docs: List[Dict], chunk_size: int = 400, overlap: int = 80) -> List[Dict]:
+    # TODO: Split each document into overlapping chunks
+    return []
+
+chunks = chunk_documents(docs)
+# assert len(chunks) >= 10
+
+
+from typing import List, Dict
+
+
+def chunk_documents(docs: List[Dict], chunk_size: int = 400, overlap: int = 80) -> List[Dict]:
+    """Split each document's text into overlapping chunks (sizes are in characters).
+
+    Returns [{'chunk_id', 'doc_id', 'filename', 'text'}, ...] in document order.
+    chunk_id looks like '<doc_id>_chunk_000'.
+    """
+    if chunk_size <= 0:
+        raise ValueError('chunk_size must be positive')
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError('overlap must be >= 0 and < chunk_size')
+
+    step = chunk_size - overlap
+    chunks: List[Dict] = []
+
+    for doc in docs:
+        text = doc.get('text') or ''
+        n = len(text)
+        idx = 0
+        start = 0
+        while start < n:
+            piece = text[start:start + chunk_size]
+            if piece.strip():  # skip whitespace-only chunks
+                chunks.append({
+                    'chunk_id': f"{doc['doc_id']}_chunk_{idx:03d}",
+                    'doc_id': doc['doc_id'],
+                    'filename': doc['filename'],
+                    'text': piece,
+                })
+                idx += 1
+            if start + chunk_size >= n:  # this chunk reached the end; no tail-only chunk
+                break
+            start += step
+    return chunks

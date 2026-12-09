@@ -1,0 +1,27 @@
+git commit -m "feat(submission): Week 1 assignment submission for UST-CAND-U91747"
+
+
+PS C:\Users\Administrator\UST-AgenticAI> git commit -m "feat(submission): Week 1 assignment submission for UST-CAND-U91747"
+
+Author identity unknown
+
+*** Please tell me who you are.
+
+Run
+
+  git config --global user.email "you@example.com"
+  git config --global user.name "Your Name"
+
+to set your account's default identity.
+Omit --global to set the identity only in this repository.
+
+fatal: unable to auto-detect email address (got 'Administrator@3397dacd29d35e9.(none)')
+
+git config user.name "Varundas Mohandas"
+git config user.email "U91747@ust.com"
+
+git push -u origin submission/UST-CAND-U91747-week01
+
+
+git switch -c submission/UST-CAND-U91747-week01
+git push -u origin submission/UST-CAND-U91747-week01

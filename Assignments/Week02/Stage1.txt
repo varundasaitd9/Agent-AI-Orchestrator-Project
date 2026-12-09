@@ -1,0 +1,105 @@
+Task: Implement load_documents(file_paths) that:
+
+1.Verifies at least 3 files are provided.
+2.Enforces file_size < 5 * 1024 * 1024 (5MB) per file (raise ValueError if exceeded).
+3.Parses .txt, .md, .json, .csv (and optionally .pdf) into [{'doc_id':..., 'filename':....,
+  'size_bytes':......, 'text':...}]
+
+
+
+from pathlib import Path
+import json, math, re, base64, csv, io, hashlib
+from collections import Counter
+from typing import List, Dict, Tuple
+
+MAX_FILE_BYTES = 5 * 1024 * 1024  # 5 MB
+MIN_FILES = 3
+SUPPORTED_EXTS = {'.txt', '.md', '.json', '.csv', '.pdf'}
+
+SAMPLE_FILES = [
+    Path('../../RAG_ContxtEngg_Labs/data/sample_documents/esg_regulatory_compliance.txt'),
+    Path('../../RAG_ContxtEngg_Labs/data/sample_documents/incident_reports.json'),
+    Path('../../RAG_ContxtEngg_Labs/data/sample_documents/turbomachinery_manual.md'),
+    Path('../../RAG_ContxtEngg_Labs/data/sample_documents/scada_telemetry.csv'),
+
+    Path('C:\Users\Administrator\Desktop\RAG\esg_regulatory_compliance.txt'),
+    Path('C:\Users\Administrator\Desktop\RAG\incident_reports.json'),
+    Path('C:\Users\Administrator\Desktop\RAG\turbomachinery_manual.md'),
+    Path('C:\Users\Administrator\Desktop\RAG\scada_telemetry.csv'),
+]
+
+
+def _decode(raw: bytes) -> str:
+    try:
+        return raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        return raw.decode('latin-1')
+
+
+def _parse_json(raw: bytes) -> str:
+    return json.dumps(json.loads(_decode(raw)), indent=2, ensure_ascii=False)
+
+
+def _parse_csv(raw: bytes) -> str:
+    rows = csv.reader(io.StringIO(_decode(raw), newline=''))
+    return '\n'.join(' | '.join(c.strip() for c in row) for row in rows)
+
+
+def _parse_pdf(raw: bytes) -> str:
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        try:
+            from PyPDF2 import PdfReader
+        except ImportError as e:
+            raise ImportError("PDF support needs 'pypdf' (pip install pypdf)") from e
+    reader = PdfReader(io.BytesIO(raw))
+    return '\n'.join((p.extract_text() or '') for p in reader.pages).strip()
+
+
+_PARSERS = {'.txt': _decode, '.md': _decode, '.json': _parse_json,
+            '.csv': _parse_csv, '.pdf': _parse_pdf}
+
+
+def load_documents(file_paths: List[Path]) -> List[Dict]:
+    """Validate (>= 3 files, each < 5MB) and load text + metadata.
+
+    Returns [{'doc_id', 'filename', 'size_bytes', 'text'}, ...] in input order.
+    Raises ValueError for too few files, oversize files, unsupported types or bad content.
+    """
+    if file_paths is None or isinstance(file_paths, (str, bytes, Path)):
+        raise ValueError('file_paths must be a list of paths')
+    paths = [Path(p) for p in file_paths]
+
+    if len(paths) < MIN_FILES:
+        raise ValueError(f'At least {MIN_FILES} files required, got {len(paths)}')
+
+    # Validate everything first so we fail fast before parsing.
+    for p in paths:
+        if not p.is_file():
+            raise FileNotFoundError(f'File not found: {p}')
+        if p.suffix.lower() not in SUPPORTED_EXTS:
+            raise ValueError(f'Unsupported type {p.suffix!r} for {p.name}; '
+                             f'supported: {sorted(SUPPORTED_EXTS)}')
+        size = p.stat().st_size
+        if not size < MAX_FILE_BYTES:
+            raise ValueError(f'{p.name} is {size} bytes; must be < {MAX_FILE_BYTES} (5MB)')
+
+    docs = []
+    for i, p in enumerate(paths):
+        raw = p.read_bytes()
+        try:
+            text = _PARSERS[p.suffix.lower()](raw)
+        except (json.JSONDecodeError, csv.Error) as e:
+            raise ValueError(f'Could not parse {p.name}: {e}') from e
+        docs.append({
+            'doc_id': f'doc_{i:03d}_{hashlib.sha1(str(p.resolve()).encode()).hexdigest()[:8]}',
+            'filename': p.name,
+            'size_bytes': len(raw),
+            'text': text,
+        })
+    return docs
+
+
+docs = load_documents(SAMPLE_FILES)
+assert 3 <= len(docs) <= 10 and all(d['size_bytes'] < MAX_FILE_BYTES for d in docs)

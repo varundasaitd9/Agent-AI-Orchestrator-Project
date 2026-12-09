@@ -1,0 +1,162 @@
+Hybrid Retrieval (Keyword/BM25 + Dense Cosine RRF) & Re-Ranking
+
+Implement hybrid_retrieve_and_rerank(query, chunks, top_k=3) using Reciprocal Rank Fusion(1/(60 + rank)) plus a re-ranking boost for exact/multi-term matches.
+
+def hybrid_retrieve_and_rerank(query: str, chunks: List[Dict], top_k: int = 3) -> List[Dict]:
+    # TODO: Implement RRF hybrid search + re-ranker
+    return [] 
+
+
+import math
+import re
+import zlib
+from collections import Counter
+from typing import List, Dict
+
+RRF_K = 60
+BM25_K1 = 1.5
+BM25_B = 0.75
+EMBED_DIM = 512
+MIN_DENSE_SIM = 0.2      # ignore hash-collision noise in the dense ranking
+
+# Re-ranking boosts (an RRF score for one list tops out near 1/61 ~= 0.016, so these are sized to matter)
+PHRASE_BOOST = 0.02      # whole query appears verbatim in the chunk
+COVERAGE_BOOST = 0.015   # scaled by fraction of distinct query terms present
+MULTI_TERM_BOOST = 0.005 # bonus when >= 2 distinct query terms are present
+
+_TOKEN_RE = re.compile(r"\w+")
+
+
+def _tokenize(text: str) -> List[str]:
+    return _TOKEN_RE.findall(text.lower())
+
+
+# ---------- keyword: BM25 ----------
+def _bm25_scores(q_tokens: List[str], doc_tokens: List[List[str]]) -> List[float]:
+    n = len(doc_tokens)
+    avgdl = (sum(len(d) for d in doc_tokens) / n) or 1.0
+    df = Counter()
+    for d in doc_tokens:
+        df.update(set(d))
+    scores = []
+    for d in doc_tokens:
+        tf = Counter(d)
+        dl = len(d)
+        s = 0.0
+        for t in set(q_tokens):
+            if t not in tf:
+                continue
+            idf = math.log(1 + (n - df[t] + 0.5) / (df[t] + 0.5))
+            f = tf[t]
+            s += idf * f * (BM25_K1 + 1) / (f + BM25_K1 * (1 - BM25_B + BM25_B * dl / avgdl))
+        scores.append(s)
+    return scores
+
+
+# ---------- dense: hashed bag-of-(words + char trigrams) embedding, cosine ----------
+def _embed(tokens: List[str]) -> Dict[int, float]:
+    """Deterministic hashing-trick embedding (sparse, L2-normalised).
+    Swap this function for a real embedding model if one is available."""
+    feats = Counter()
+    for t in tokens:
+        feats[zlib.crc32(("w:" + t).encode()) % EMBED_DIM] += 1.0
+        padded = f"#{t}#"
+        for i in range(len(padded) - 2):
+            feats[zlib.crc32(("c:" + padded[i:i + 3]).encode()) % EMBED_DIM] += 0.5
+    vec = {k: 1 + math.log(v) for k, v in feats.items()}
+    norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
+    return {k: v / norm for k, v in vec.items()}
+
+
+def _cosine(a: Dict[int, float], b: Dict[int, float]) -> float:
+    if len(a) > len(b):
+        a, b = b, a
+    return sum(v * b.get(k, 0.0) for k, v in a.items())
+
+
+def _ranks(scores: List[float], floor: float = 0.0) -> Dict[int, int]:
+    """1-based ranks for indices with score > floor (ties broken by original order)."""
+    order = sorted((i for i, s in enumerate(scores) if s > floor), key=lambda i: (-scores[i], i))
+    return {i: r for r, i in enumerate(order, start=1)}
+
+
+# ---------- main ----------
+def hybrid_retrieve_and_rerank(query: str, chunks: List[Dict], top_k: int = 3) -> List[Dict]:
+    """BM25 + dense-cosine fused with Reciprocal Rank Fusion (1/(60+rank)),
+    then re-ranked with boosts for exact-phrase and multi-term matches.
+
+    Returns up to top_k copies of the chunk dicts, best first, each with extra keys:
+    bm25_score, dense_score, rrf_score, rerank_score.
+    """
+    if not chunks or top_k <= 0:
+        return []
+    q_tokens = _tokenize(query)
+    if not q_tokens:
+        return []
+
+    doc_tokens = [_tokenize(c.get('text', '')) for c in chunks]
+
+    bm25 = _bm25_scores(q_tokens, doc_tokens)
+    q_vec = _embed(q_tokens)
+    dense = [_cosine(q_vec, _embed(d)) if d else 0.0 for d in doc_tokens]
+
+    bm25_rank = _ranks(bm25)
+    dense_rank = _ranks(dense, MIN_DENSE_SIM)
+
+    q_terms = set(q_tokens)
+    q_phrase = " ".join(q_tokens)
+    results = []
+    for i, chunk in enumerate(chunks):
+        rrf = 0.0
+        if i in bm25_rank:
+            rrf += 1.0 / (RRF_K + bm25_rank[i])
+        if i in dense_rank:
+            rrf += 1.0 / (RRF_K + dense_rank[i])
+
+        # re-ranker: exact phrase + term coverage
+        present = q_terms & set(doc_tokens[i])
+        boost = 0.0
+        if len(q_tokens) > 1 and q_phrase in " ".join(doc_tokens[i]):
+            boost += PHRASE_BOOST
+        boost += COVERAGE_BOOST * len(present) / len(q_terms)
+        if len(present) >= 2:
+            boost += MULTI_TERM_BOOST
+
+        out = dict(chunk)
+        out.update(bm25_score=bm25[i], dense_score=dense[i], rrf_score=rrf,
+                   rerank_score=rrf + (boost if rrf > 0 else 0.0))
+        results.append(out)
+
+    results.sort(key=lambda r: -r['rerank_score'])
+    return [r for r in results[:top_k] if r['rerank_score'] > 0]
+
+
+
+
+
+
+
+I'll build it with no external dependencies, since packages can't be installed here, and test it.
+
+The "zzzz unknown" query still returns results, because the hashed dense scores pick up collision noise. I'll add a small similarity floor.
+
+I've implemented hybrid_retrieve_and_rerank(query, chunks, top_k=3) in hybrid_retrieval.py. I tested it on five small made-up chunks, not your real ones. It uses only the standard library, because I couldn't install packages here.
+
+How it works
+
+Keyword ranking: BM25 with k1=1.5 and b=0.75.
+Dense ranking: cosine similarity over a hashed bag of words and character trigrams. It has no embedding model, so it is a stand-in. Replace _embed() with your real embedder if you have one.
+Fusion: each list contributes 1/(60 + rank) with 1-based ranks, and the two contributions are summed. A chunk that scores zero in a ranking is left out of it.
+Re-ranking boost: added to the fused score.
+Exact phrase: +0.02 when the whole query appears verbatim in the chunk.
+Term coverage: up to +0.015, scaled by the fraction of distinct query terms present.
+Multi-term bonus: +0.005 when at least 2 query terms are present.
+The boost applies only to chunks that already scored in at least one ranking. The three constants are at the top of the file if you want to tune them.
+Output: up to top_k copies of your chunk dicts, best first. Each has the original keys plus bm25_score, dense_score, rrf_score and rerank_score. Your input list is not changed. An empty query or empty chunk list returns [].
+
+What the test showed
+
+"turbine vibration" ranked the chunk containing both words first, and the related vibration chunk second.
+Chunks that matched neither ranking were dropped.
+The hashed dense scores are noisy on a tiny corpus. I added a MIN_DENSE_SIM = 0.2 floor to cut hash-collision noise.
+The floor doesn't fully fix it: the nonsense query "zzzz unknown" still returned one chunk, at a score of 0.016. The floor can't separate noise from real fuzzy matches here, since a legitimate misspelling scored 0.26 against noise of 0.22. A real embedding model would fix this.

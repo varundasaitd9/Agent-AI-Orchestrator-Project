@@ -1,0 +1,7 @@
+C:\Users\Administrator\Desktop\UST-AgenticAI\RAG_ContxtEngg_Labs
+
+pip install crewai crewai-tools anthropic python-doten
+
+pip install crewai crewai-tools anthropic python-dotenv ipykernel jupyter
+
+tvly-2MM0yh-6WNKl3gN9d9iEsP6x80vzSl58TlNVOcyb8YUJmZDRy
