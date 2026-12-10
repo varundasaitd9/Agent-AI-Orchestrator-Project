@@ -1,0 +1,85 @@
+#Assignment: Multi-Agent Workflows & Coordination
+## Scenario: Building a Smart IT Helpdesk Assistant
+
+In this assignment, you will build the core building blocks of a **multi-agent IT Helpdesk Assistant** in pure Python. No external API keys are required — everything runs locally.
+
+Instead of asking one single AI prompt to do everything, we split the work across **specialized steps (agents)**:
+1. **Part 1 — Ticket Triage Agent**: Categorize each ticket and assign a priority.
+
+---
+## Part 1: Ticket Triage Agent (Router)
+
+**Context:** When an employee submits an IT support message (e.g., *"I got a suspicious phishing email"* or *"My VPN won't connect"*), the Triage Agent reads the text and decides:
+- `category`: one of `"security"`, `"network"`, `"account"`, or `"software"` (default `"software"` if no other keywords match).
+- `priority`: `"high"` if `category == "security"` or the text mentions `"urgent"` / `"down"`, `"medium"` if `category == "network"` or `"account"`, otherwise `"low"`.
+
+**Keyword rules:**
+- `"security"`: `"phishing"`, `"hacked"`, `"virus"`, `"breach"`
+- `"network"`: `"vpn"`, `"wifi"`, `"internet"`, `"connection"`
+- `"account"`: `"password"`, `"login"`, `"locked"`, `"mfa"`
+
+**Task:** Implement `triage_ticket(ticket_text)` returning `{"category": ..., "priority": ...}`.
+
+Fill in each `# TODO` section and run the assertions to check your work.
+
+def triage_ticket(ticket_text: str) -> dict:
+    """Classify a support ticket into category and priority."""
+    text = ticket_text.lower()
+    
+    # TODO: Determine category using the keyword rules above
+    category = "software"
+    
+    # TODO: Determine priority ('high', 'medium', or 'low')
+    priority = "low"
+    
+    return {"category": category, "priority": priority}
+
+
+# Self-check
+assert triage_ticket("I clicked a phishing link!") == {"category": "security", "priority": "high"}
+assert triage_ticket("My VPN connection keeps dropping") == {"category": "network", "priority": "medium"}
+assert triage_ticket("Need Figma installed, urgent!") == {"category": "software", "priority": "high"}
+assert triage_ticket("Please reset my login password") == {"category": "account", "priority": "medium"}
+print("✅ Part 1 tests passed!")
+
+
+
+import re
+
+def triage_ticket(ticket_text: str) -> dict:
+    """Classify a support ticket into category and priority."""
+    text = ticket_text.lower()
+
+    keywords = {
+        "security": ["phishing", "hacked", "virus", "breach"],
+        "network":  ["vpn", "wifi", "internet", "connection"],
+        "account":  ["password", "login", "locked", "mfa"],
+    }
+
+    # Category: first match in the order security -> network -> account, else "software"
+    category = "software"
+    for cat, words in keywords.items():
+        if any(w in text for w in words):
+            category = cat
+            break
+
+    # Priority
+    # Word boundaries stop "down" from matching inside words like "download"
+    is_urgent = re.search(r"\b(urgent|down)\b", text) is not None
+
+    if category == "security" or is_urgent:
+        priority = "high"
+    elif category in ("network", "account"):
+        priority = "medium"
+    else:
+        priority = "low"
+
+    return {"category": category, "priority": priority}
+
+
+# Self-check
+assert triage_ticket("I clicked a phishing link!") == {"category": "security", "priority": "high"}
+assert triage_ticket("My VPN connection keeps dropping") == {"category": "network", "priority": "medium"}
+assert triage_ticket("Need Figma installed, urgent!") == {"category": "software", "priority": "high"}
+assert triage_ticket("Please reset my login password") == {"category": "account", "priority": "medium"}
+print("✅ Part 1 tests passed!")

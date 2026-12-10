@@ -1,0 +1,27 @@
+SPECIALISTS = {
+    "security": "SecurityAgent",
+    "network": "NetworkAgent",
+    "account": "IdentityAgent",
+    "software": "SoftwareAgent",
+}
+
+KNOWLEDGE_BASE = {
+    "security": ["Disconnect device from Wi-Fi", "Forward email to security@company.com"],
+    "network": ["Restart the VPN client", "Check internet speed at fast.com"],
+    "account": ["Use self-service portal at id.company.com", "Verify MFA app is synced"],
+    "software": ["Open Software Center", "Submit license approval request"],
+}
+
+def route_to_specialist(category: str) -> dict:
+    """Return the assigned specialist agent name and troubleshooting steps."""
+    agent = SPECIALISTS.get(category, "GeneralAgent")
+    steps = KNOWLEDGE_BASE.get(category, ["Create a ticket for manual review."])
+    return {"agent": agent, "steps": list(steps)}
+
+# Self-check
+res_sec = route_to_specialist("security")
+assert res_sec["agent"] == "SecurityAgent"
+assert len(res_sec["steps"]) == 2
+res_unknown = route_to_specialist("hardware")
+assert res_unknown == {"agent": "GeneralAgent", "steps": ["Create a ticket for manual review."]}
+print("✅ Part 2 tests passed!")

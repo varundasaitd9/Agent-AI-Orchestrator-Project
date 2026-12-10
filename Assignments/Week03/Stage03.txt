@@ -1,0 +1,28 @@
+---
+## Part 3: Preventing Agent Conflicts (Ownership Locks)
+
+**Context:** When multiple agents run in parallel, two agents must never edit the same file or ticket at the same time (otherwise one overwrites the other's work).
+
+**Task:** Implement `find_conflicts(agent_assignments)` where `agent_assignments` is a dictionary mapping `agent_name -> list_of_files`.
+Return a **sorted list of filenames** that are claimed by **more than one agent**.
+
+def find_conflicts(agent_assignments: dict) -> list:
+    """Return a sorted list of files assigned to more than one agent."""
+    # TODO: Count how many agents claim each file and return duplicates sorted
+    return []
+
+
+# Self-check
+clean_work = {
+    "NetworkAgent": ["vpn_guide.md", "network_logs.txt"],
+    "SecurityAgent": ["phishing_playbook.md"],
+}
+assert find_conflicts(clean_work) == []
+
+overlapping_work = {
+    "NetworkAgent": ["shared_config.json", "vpn_guide.md"],
+    "SecurityAgent": ["shared_config.json", "audit.log"],
+    "SoftwareAgent": ["vpn_guide.md"],
+}
+assert find_conflicts(overlapping_work) == ["shared_config.json", "vpn_guide.md"]
+print("✅ Part 3 tests passed!")

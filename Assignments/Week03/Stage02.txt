@@ -1,0 +1,38 @@
+---
+**Part 2 — Specialist & Knowledge Base Lookup**: Route the ticket to the right specialist and fetch troubleshooting steps.
+
+**Context:** Once a ticket is categorized, we send it to the right specialist agent and attach the matching troubleshooting steps from our Knowledge Base (`KB`).
+
+**Task:** Implement `route_to_specialist(category)` so it returns a dictionary with:
+- `"agent"`: specialist name from `SPECIALISTS`
+- `"steps"`: list of steps from `KNOWLEDGE_BASE`
+- If an unknown category is passed, fall back to `"GeneralAgent"` and `["Create a ticket for manual review."]`.
+
+Fill in each `# TODO` section and run the assertions to check your work.
+
+SPECIALISTS = {
+    "security": "SecurityAgent",
+    "network": "NetworkAgent",
+    "account": "IdentityAgent",
+    "software": "SoftwareAgent",
+}
+
+KNOWLEDGE_BASE = {
+    "security": ["Disconnect device from Wi-Fi", "Forward email to security@company.com"],
+    "network": ["Restart the VPN client", "Check internet speed at fast.com"],
+    "account": ["Use self-service portal at id.company.com", "Verify MFA app is synced"],
+    "software": ["Open Software Center", "Submit license approval request"],
+}
+
+def route_to_specialist(category: str) -> dict:
+    """Return the assigned specialist agent name and troubleshooting steps."""
+    # TODO: Look up specialist and KB steps with safe defaults
+    return {"agent": "", "steps": []}
+
+# Self-check
+res_sec = route_to_specialist("security")
+assert res_sec["agent"] == "SecurityAgent"
+assert len(res_sec["steps"]) == 2
+res_unknown = route_to_specialist("hardware")
+assert res_unknown == {"agent": "GeneralAgent", "steps": ["Create a ticket for manual review."]}
+print("✅ Part 2 tests passed!")

@@ -1,0 +1,24 @@
+from collections import Counter
+
+def find_conflicts(agent_assignments: dict) -> list:
+    """Return a sorted list of files assigned to more than one agent."""
+    counts = Counter()
+    for files in agent_assignments.values():
+        counts.update(set(files))  # set() so one agent listing a file twice isn't a conflict
+    return sorted(f for f, n in counts.items() if n > 1)
+
+
+# Self-check
+clean_work = {
+    "NetworkAgent": ["vpn_guide.md", "network_logs.txt"],
+    "SecurityAgent": ["phishing_playbook.md"],
+}
+assert find_conflicts(clean_work) == []
+
+overlapping_work = {
+    "NetworkAgent": ["shared_config.json", "vpn_guide.md"],
+    "SecurityAgent": ["shared_config.json", "audit.log"],
+    "SoftwareAgent": ["vpn_guide.md"],
+}
+assert find_conflicts(overlapping_work) == ["shared_config.json", "vpn_guide.md"]
+print("✅ Part 3 tests passed!")

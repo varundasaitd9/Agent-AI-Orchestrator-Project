@@ -1,0 +1,32 @@
+---
+## Part 4: 3-Step Multi-Agent Handoff Pipeline
+
+**Context:** Multi-agent frameworks (like LangGraph or CrewAI) pass a **shared `state` dictionary** from one agent to the next:
+1. **Step 1 (Triage)**: Adds `"category"`, `"priority"`, `"agent"`, and `"steps"` to `state`.
+2. **Step 2 (Drafter)**: Builds `state["draft_reply"]` formatted as:
+   `"[<AGENT>] Priority: <PRIORITY> | Steps: <step1>; <step2>"`
+3. **Step 3 (Reviewer)**: Sets `state["approved"] = True` if `draft_reply` is non-empty and does **not** contain the banned word `"password123"` (otherwise `False`).
+
+**Task:** Implement `run_support_pipeline(ticket_text)` using your functions from Parts 1 and 2.
+
+
+def run_support_pipeline(ticket_text: str) -> dict:
+    """Run Triage -> Drafter -> Reviewer and return the final state dict."""
+    state = {"ticket": ticket_text}
+    
+    # TODO: Step 1 - Call triage_ticket and route_to_specialist
+    
+    # TODO: Step 2 - Create state['draft_reply']
+    
+    # TODO: Step 3 - Set state['approved'] (True/False)
+    
+    return state
+
+
+# Self-check
+result = run_support_pipeline("My VPN won't connect")
+assert result["category"] == "network"
+assert result["agent"] == "NetworkAgent"
+assert "[NetworkAgent] Priority: medium | Steps:" in result["draft_reply"]
+assert result["approved"] is True
+print("✅ Part 4 tests passed!")
