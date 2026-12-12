@@ -1,0 +1,22 @@
+def run_test_suite(model_fn, test_cases: list) -> dict:
+    """Run model_fn on each test case and return pass/fail counts."""
+    total = len(test_cases)
+    passed = sum(1 for case in test_cases if model_fn(case["input"]) == case["expected"])
+    failed = total - passed
+    pass_rate = round(passed / total, 2) if total else 0.0
+
+    return {"total": total, "passed": passed, "failed": failed, "pass_rate": pass_rate}
+
+
+# Self-check
+mock_model = lambda text: "security" if "phishing" in text.lower() else "network"
+cases = [
+    {"input": "Phishing email received", "expected": "security"},
+    {"input": "VPN is slow", "expected": "network"},
+    {"input": "Forgot my password", "expected": "account"},
+]
+report = run_test_suite(mock_model, cases)
+assert report == {"total": 3, "passed": 2, "failed": 1, "pass_rate": 0.67}
+print("✅ Part 4 tests passed!")
+
+print(report)

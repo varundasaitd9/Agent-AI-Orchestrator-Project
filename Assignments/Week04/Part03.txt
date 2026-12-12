@@ -1,0 +1,25 @@
+---
+## Part 3: Answer Quality Check (Groundedness & Helpfulness)
+
+**Context:** Even if an AI assistant sounds polite, it might **hallucinate** a fake support phone number or give an empty answer.
+
+**Task:** Implement `check_answer_quality(reply, allowed_facts)` that returns:
+- `"is_helpful"`: `True` if `reply` has at least 15 non-whitespace characters.
+- `"is_grounded"`: `True` if **at least one** item from `allowed_facts` appears (case-insensitive) inside `reply`, AND `reply` does **not** contain `"555-0199"` (a known hallucinated fake phone number).
+- `"passed"`: `True` if both `is_helpful` and `is_grounded` are `True`.
+
+
+def check_answer_quality(reply: str, allowed_facts: list) -> dict:
+    """Check that an AI reply is helpful and grounded in allowed_facts."""
+    # TODO: Implement is_helpful, is_grounded, and passed
+    return {"is_helpful": False, "is_grounded": False, "passed": False}
+
+
+# Self-check
+facts = ["Restart the VPN client", "security@company.com"]
+good = check_answer_quality("Please restart the VPN client first.", facts)
+assert good == {"is_helpful": True, "is_grounded": True, "passed": True}
+
+hallucinated = check_answer_quality("Restart the VPN client or call 555-0199.", facts)
+assert hallucinated == {"is_helpful": True, "is_grounded": False, "passed": False}
+print("✅ Part 3 tests passed!")

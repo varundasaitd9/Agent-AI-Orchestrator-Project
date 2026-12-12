@@ -1,0 +1,28 @@
+---
+## Part 2: Consistency Testing (`any_pass` & `consistency_rate`)
+
+**Context:** LLMs are non-deterministic — running the exact same prompt 5 times might succeed 4 times and fail once. We track:
+- `any_pass`: `True` if **at least 1** run passed (similar to `pass@k`).
+- `all_passed`: `True` if **every** run passed (similar to `pass^k`).
+- `consistency_rate`: fraction of runs that passed, rounded to 2 decimal places.
+
+**Task:** Implement `check_consistency(run_results)` where `run_results` is a list of booleans (e.g., `[True, False, True, True, True]`).
+
+def check_consistency(run_results: list) -> dict:
+    """Summarize repeated LLM test runs for reliability."""
+    # TODO: Compute any_pass, all_passed, and consistency_rate
+    return {"any_pass": False, "all_passed": False, "consistency_rate": 0.0}
+
+
+# Self-check
+assert check_consistency([True, False, True, True, True]) == {
+    "any_pass": True,
+    "all_passed": False,
+    "consistency_rate": 0.8,
+}
+assert check_consistency([True, True, True]) == {
+    "any_pass": True,
+    "all_passed": True,
+    "consistency_rate": 1.0,
+}
+print("✅ Part 2 tests passed!")

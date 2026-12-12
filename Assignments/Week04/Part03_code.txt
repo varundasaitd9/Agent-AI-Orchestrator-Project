@@ -1,0 +1,29 @@
+def check_answer_quality(reply: str, allowed_facts: list) -> dict:
+    """Check that an AI reply is helpful and grounded in allowed_facts."""
+    reply_lower = reply.lower()
+
+    # Helpful: at least 15 non-whitespace characters
+    is_helpful = len("".join(reply.split())) >= 15
+
+    # Grounded: mentions at least one allowed fact and has no known fake number
+    mentions_fact = any(fact.lower() in reply_lower for fact in allowed_facts)
+    is_grounded = mentions_fact and "555-0199" not in reply_lower
+
+    return {
+        "is_helpful": is_helpful,
+        "is_grounded": is_grounded,
+        "passed": is_helpful and is_grounded,
+    }
+
+
+# Self-check
+facts = ["Restart the VPN client", "security@company.com"]
+good = check_answer_quality("Please restart the VPN client first.", facts)
+assert good == {"is_helpful": True, "is_grounded": True, "passed": True}
+
+hallucinated = check_answer_quality("Restart the VPN client or call 555-0199.", facts)
+assert hallucinated == {"is_helpful": True, "is_grounded": False, "passed": False}
+print("✅ Part 3 tests passed!")
+
+print(good)
+print(hallucinated)

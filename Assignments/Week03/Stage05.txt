@@ -1,0 +1,33 @@
+---
+## Part 5: Chat History Summary (Context Compaction)
+
+**Context:** Long support conversations waste LLM tokens and can push important instructions out of the context window. Before passing a long thread to the next agent, we summarize it into a compact string.
+
+**Task:** Implement `summarize_chat_history(ticket_id, messages, max_chars=200)` that:
+- Keeps `ticket_id`, the **first** user message (the original problem), and the **last** message (the latest update).
+- Format: `f"{ticket_id} | Issue: {first} | Latest: {last}"`
+- If the formatted string is longer than `max_chars`, truncate it to `max_chars - 3` characters and append `"..."`.
+
+
+def summarize_chat_history(ticket_id: str, messages: list, max_chars: int = 200) -> str:
+    """Compact a list of chat messages into a short summary within max_chars."""
+    if not messages:
+        return f"{ticket_id} | No messages"
+    
+    # TODO: Build summary using first and last message, and truncate if > max_chars
+    return ""
+
+
+# Self-check
+msgs = [
+    "VPN fails with error 403",
+    "I tried restarting my laptop",
+    "Still failing on home Wi-Fi",
+    "Switched to hotspot and waiting for IT",
+]
+short = summarize_chat_history("TKT-101", msgs, max_chars=200)
+assert short == "TKT-101 | Issue: VPN fails with error 403 | Latest: Switched to hotspot and waiting for IT"
+
+tiny = summarize_chat_history("TKT-101", msgs, max_chars=40)
+assert len(tiny) == 40 and tiny.endswith("...")
+print("✅ Part 5 tests passed!")

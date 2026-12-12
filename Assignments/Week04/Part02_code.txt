@@ -1,0 +1,30 @@
+def check_consistency(run_results: list) -> dict:
+    """Summarize repeated LLM test runs for reliability."""
+    # TODO: Compute any_pass, all_passed, and consistency_rate
+    total = len(run_results)
+
+    any_pass = any(run_results)
+    all_passed = total > 0 and all(run_results)
+    consistency_rate = round(sum(run_results) / total, 2) if total else 0.0
+
+    return {
+        "any_pass": any_pass,
+        "all_passed": all_passed,
+        "consistency_rate": consistency_rate,
+    }
+    #return {"any_pass": False, "all_passed": False, "consistency_rate": 0.0}
+
+
+# Self-check
+assert check_consistency([True, False, True, True, True]) == {
+    "any_pass": True,
+    "all_passed": False,
+    "consistency_rate": 0.8,
+}
+assert check_consistency([True, True, True]) == {
+    "any_pass": True,
+    "all_passed": True,
+    "consistency_rate": 1.0,
+}
+print("✅ Part 2 tests passed!")
+print(check_consistency([True, False, True, True, True]))

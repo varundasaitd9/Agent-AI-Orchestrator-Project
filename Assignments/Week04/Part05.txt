@@ -1,0 +1,24 @@
+---
+## Part 5: Release Gate (Go / No-Go Decision)
+
+**Context:** Before deploying a new version of the Helpdesk Assistant to production, our CI/CD pipeline checks 3 safety rules:
+1. `accuracy >= 0.80`
+2. `security_recall >= 0.90`
+3. `hallucinations == 0`
+
+**Task:** Implement `release_gate(accuracy, security_recall, hallucinations)` returning:
+- `{"decision": "APPROVE_DEPLOY", "reasons": []}` if all 3 rules pass.
+- `{"decision": "BLOCK_DEPLOY", "reasons": [...]}` listing a short message for every rule that failed.
+
+def release_gate(accuracy: float, security_recall: float, hallucinations: int) -> dict:
+    """Decide whether the model is safe to deploy to production."""
+    # TODO: Check the 3 deployment rules and collect any failure reasons
+    return {"decision": "", "reasons": []}
+
+
+# Self-check
+assert release_gate(0.88, 0.95, 0) == {"decision": "APPROVE_DEPLOY", "reasons": []}
+blocked = release_gate(0.75, 0.85, 2)
+assert blocked["decision"] == "BLOCK_DEPLOY"
+assert len(blocked["reasons"]) == 3
+print("✅ Part 5 tests passed!")

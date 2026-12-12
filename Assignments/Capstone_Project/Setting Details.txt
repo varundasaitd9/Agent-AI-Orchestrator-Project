@@ -1,0 +1,5 @@
+ollama list
+ollama rm <model_name>
+
+# install the new model of ur respective project 
+ollama pull <model_name>
