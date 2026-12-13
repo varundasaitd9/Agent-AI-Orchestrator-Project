@@ -3,3 +3,73 @@ ollama rm <model_name>
 
 # install the new model of ur respective project 
 ollama pull <model_name>
+
+
+
+Core Commands Overview
+
+
+Command        Direction / Scope        What It Does
+git clone <url>        Remote → Local        Downloads an existing GitHub repository to your computer for the first time.
+git status        Local        Shows which files are modified, staged, or untracked on your current branch.
+git add <file>        Local        Stages specific changes (or use git add . for all changes) so they are ready to be saved.
+git commit -m "msg"        Local        Saves a permanent snapshot of your staged changes to your local repository history.
+git push        Local → Remote        Uploads your local commits to GitHub.
+git fetch        Remote → Local        Downloads new data from GitHub without changing your working files.
+git pull        Remote → Local        Fetches updates from GitHub and immediately merges them into your current local branch.
+git merge <branch>        Local → Local        Combines changes from another branch into the branch you are currently on.
+
+
+Standard Daily Workflow
+
+1. Sync your local repo. Before starting new work, switch to your main branch and download the latest updates from GitHub.bash
+git switch main
+git pull origin main
+Use code with caution.
+2. Create a feature branch. Isolate your work so you don't break the main codebase.bash
+git switch -c feature-branch-name
+Use code with caution.
+3. Stage and commit your work. After editing files, check your status, stage the changes, and commit them with a clear message.bash
+git status
+git add .
+git commit -m "Add new feature"
+Use code with caution.
+4. Push to GitHub. Upload your branch and its commits to the remote repository.bash
+git push -u origin feature-branch-name
+Use code with caution.
+(The -u flag links your local branch to the remote branch so you can simply run git push or git pull next time.)
+
+Merging Changes
+
+You can combine branches in two ways depending on whether you are working solo or collaborating on GitHub:
+• Via GitHub Pull Request (Recommended for teams): After pushing your branch, open the repository on GitHub and click Compare & pull request. Once reviewed, click Merge pull request to combine your branch into main, then delete the old feature branch.
+• Via Terminal (Local merge): Switch to the target branch (main), pull any remote updates, and merge your feature branch directly.bash
+git switch main
+git pull origin main
+git merge feature-branch-name
+git push origin main
+
+
+
+C:\Users\Administrator\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc
+
+C:/Users/Administrator/Desktop/FinServ/ust-capstone-03a-finserv
+
+
+
+{
+  "mcpServers": {
+    "project_files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:/Users/Administrator/Desktop/FinServ/ust-capstone-03a-finserv"]
+    },
+    "project_db": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sqlite", "--db-path", "C:/Users/Administrator/Desktop/FinServ/ust-capstone-03a-finserv/data/app.db"]
+    }
+  }
+}
+
+
+
+Claude can’t load or save your settings. Check the commas, quotes, and brackets near line 174 of claude_desktop_config.json, then quit and reopen Claude.

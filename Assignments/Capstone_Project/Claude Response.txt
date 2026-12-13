@@ -1,0 +1,173 @@
+I've set up the project folder using project_files. All three steps succeeded.
+
+Folders: app/, app/agents/, app/guardrails/, data/, tests/, ui/, .claude/skills/ and .claude/commands/.
+CLAUDE.md in the root:
+Never log real PII or secrets, and use only synthetic or masked data.
+Route every LLM call through app/llm_router.py, with Claude as primary and Ollama as fallback.
+Run pytest before every commit.
+I also added rules for guardrails on prompts and responses, no destructive actions, and AML and SAR drafts being for human review only.
+requirements.txt: the eight packages you listed, with no version pins.
+
+write_file overwrites without warning. I didn't check for an existing CLAUDE.md or requirements.txt first, so if you already had either, my version replaced it.
+
+Next I can write app/llm_router.py with the Claude and Ollama fallback logic, or copy the aml-typology-check and sar-narrative-drafter skills into .claude/skills/ here.
+
+
+Both files are written and the guardrail tests pass (78 passed in my workspace). I haven't run the router against the live Claude API or a real Ollama server, because there's no API key or Ollama here. I did check its fallback logic with stubbed providers.
+
+Files in C:/Users/Administrator/Desktop/FinServ/ust-capstone-03a-finserv
+
+app/llm_router.py:
+It calls Claude with ANTHROPIC_API_KEY.
+Any failure (missing key, API or network error, timeout, empty answer) falls back to Ollama at http://localhost:11434/api/chat.
+Every response says which provider answered, plus the fallback reason and latency.
+If both providers fail, it raises LLMRouterError.
+It never logs prompts or answers.
+app/guardrails/middleware.py: 24 controls across the 6 layers. It fails closed, masks PII and secrets before the model sees any text, and writes a hash-chained audit log with no raw content.
+tests/test_guardrails_24.py: tests for every control, plus end-to-end checks that blocked or pending requests never reach the LLM.
+I also added app/__init__.py, app/guardrails/__init__.py and pytest.ini, which the imports and tests need.
+
+Things to check
+
+Model name: I used claude-sonnet-5-gama as the default, as you asked. I don't recognize that ID, so confirm it. If it's wrong, every call falls back to Ollama. You can set CLAUDE_MODEL in the environment to override it.
+The 24 controls: I didn't have the DJ_GaurdrailsSecurity_App document. I mapped your layer names to controls C01 to C24 myself, and the file says so. Please compare my IDs against the document.
+Configuration needed to run: OBO_SIGNING_SECRET must be set, or every request is blocked at C14. OLLAMA_MODEL defaults to llama3.1.
+In-memory limits: rate limits and token budgets reset when the process restarts and aren't shared between workers. Use something like Redis if you run several workers.
+
+Run pip install -r requirements.txt and then pytest on your machine to confirm. I also have read-only access to that folder now, which I used to copy the files into my workspace for testing.
+
+
+Base URL: give only the host, for example https://proxy.example.com. Don't add /v1/messages, because the SDK adds the path itself. Some proxies expect a prefix such as /anthropic, so follow your proxy's docs.
+Model name: claude-sonnet-5-gama may be your proxy's own alias, which would explain the name. If so, keep it as the model value.
+Key: the router sends your value of ANTHROPIC_API_KEY as the key. If your proxy uses a different header, such as a bearer token or a custom header, tell me. The router only supports the standard key today, so I'd need to add that.
+Fallback: if the proxy is down or rejects the key, the router falls back to Ollama as designed. The response's provider and fallback_reason fields show when that happens.
+Corporate proxies: if "proxy" means an HTTP proxy for outbound traffic and not an API gateway, set HTTPS_PROXY=http://host:port instead. If the proxy uses a company certificate, you may also need SSL_CERT_FILE pointing to its CA bundle.
+
+To test it, run this in the project folder:
+
+python -c "from dotenv import load_dotenv; load_dotenv(); from app.llm_router import generate; r=generate([{'role':'user','content':'Say hi'}]); print(r.provider, r.fallback_reason)"
+
+It should print claude None. If it prints ollama with a reason, that reason tells you what failed. Don't paste your real key or the proxy URL into this chat.
+
+Which kind of proxy is it, an API gateway URL or an HTTP proxy? And does it need anything other than the standard key header?
+
+ANTHROPIC_ENDPOINT=https://llmproxy.ustrnd.com/
+
+I updated app/llm_router.py so it uses your variable.
+
+The SDK doesn't read ANTHROPIC_ENDPOINT. It only reads ANTHROPIC_BASE_URL, so your .env line would have been ignored. The router now checks ANTHROPIC_BASE_URL first and then ANTHROPIC_ENDPOINT. It strips any trailing slash and passes the result to the Anthropic client. I haven't run this change against your proxy.
+
+Your .env can now look like this:
+
+ANTHROPIC_ENDPOINT=https://llmproxy.ustrnd.com
+ANTHROPIC_API_KEY=your-proxy-key
+CLAUDE_MODEL=claude-sonnet-5-gama
+
+To test it from the project folder:
+
+python -c "from dotenv import load_dotenv; load_dotenv(); from app.llm_router import generate; r=generate([{'role':'user','content':'Say hi'}]); print(r.provider, r.fallback_reason)"
+claude None: the proxy works.
+ollama plus a reason: the reason is the exception class name, such as NotFoundError (wrong path or model name), AuthenticationError (wrong key), or APIConnectionError (can't reach the host, for example because you're off the company network or VPN).
+
+If you get NotFoundError, the proxy may expect a path prefix or a different model alias. Check how your proxy's docs show the base URL. Please don't paste the key here.
+
+
+
+I've built the AML/KYC Investigation Assistant, but I couldn't run its DuckDB analytics or the Streamlit app here. Neither package is installed in my workspace and there's no network to install them. The other tests ran: 101 passed and 1 was skipped (the DuckDB test file). The DuckDB, service and Streamlit code only compile-checked, and tests/test_analytics.py will run on your machine.
+
+To run it from the project folder:
+
+pip install -r requirements.txt
+pytest
+streamlit run ui/streamlit_app.py
+
+Copy .env.example to .env and fill in ANTHROPIC_API_KEY and OBO_SIGNING_SECRET. The proxy and model lines are already filled in. Without the secret, the app uses a temporary one for each run.
+
+What it does
+
+Analysis (app/analytics.py): DuckDB finds structuring, rapid pass-through of funds, round-trips and unusual daily volume. It screens counterparties against the sanctions and politically exposed person list by name similarity. On your sample data it should flag ACC-9042 for structuring and pass-through (TXN-0041 to TXN-0045), ACC-1001 for the round-trip, and TXN-0015 as the only sanctions hit.
+Masking: card numbers and other identifiers are masked when the data loads, so the screen, the prompts and the findings never contain them. The test_label column is not loaded, so detection can't read the answer key.
+Drafting: you can choose a template draft that uses no LLM, or an LLM draft that goes through all 24 guardrail controls and the router (Claude first, Ollama as fallback). A validator checks that all five sections are present, every cited txn_id exists, and every figure is cited. It also blocks language that implies guilt, claims of filing, and unmasked identifiers. A draft with any issue can't be submitted. The LLM mode gets one automatic repair attempt.
+Approval (app/hitl.py):
+Only a compliance officer can approve or reject, and must write a note.
+The approver can't be the person who authored, edited or submitted the draft.
+Approval is tied to a hash of the exact text, so any later edit blocks export.
+Every state change goes to the audit log, and the change is rolled back if that write fails.
+Export produces an "approved draft, not filed" file.
+UI: the tabs are Overview, Alerts, SAR draft (with a guardrail trace), Compliance review and Audit.
+
+Things to know
+
+Demo login: the sidebar users (analyst1, analyst2, officer1, officer2) are placeholders for real sign-in, and analyst2 is limited to two accounts so you can see access control block a draft.
+Case storage: cases are stored in data/app.db, the same file as your SQLite MCP entry, and the audit log goes to logs/audit.jsonl. Keep .env and logs/ out of git.
+Scoring: the scoring weights and detection windows are my defaults. Have your compliance team confirm them.
+Guardrail fix: I changed the guardrail number check so 9,800.00 and 9800 count as the same figure. Without that, correct drafts would have been blocked as ungrounded.
+
+If the DuckDB tests fail when you run pytest, paste the error (without any keys) and I'll fix the SQL.
+
+
+
+I've created the three subagents in .claude/agents/ and a small command-line tool they use. The subagents haven't been run, and nothing that needs DuckDB could run here. The CLI file compiles, and without DuckDB it exits with a clean error, as it should.
+
+Subagents
+
+Agent	What it runs	What it returns
+txn-analyzer-agent	python -m app.cli analyze --account … --days …	Whether structuring was flagged, plus each finding with its score, txn_ids and summary
+sanctions-screen-agent	python -m app.cli screen [--account …] [--cutoff …]	Each list match with its similarity score, match kind (exact or possible) and txn_ids
+sar-drafter-agent	python -m app.cli draft --account … [--mode template|llm]	A structured JSON draft with status DRAFT_PENDING_HITL, the cited txn_ids, the narrative and any validation issues
+
+Rules built into the agents
+
+Each agent may only run the CLI and read files, so it can't edit or write anything.
+Each treats the CLI's JSON as its only source of facts.
+Each cites only txn_ids that appear in that output and describes behavior without concluding guilt.
+The drafter stops if the draft fails validation, never says anything has been filed, and leaves approval to the Compliance Officer in the app.
+
+CLI details
+
+Output: each command prints one JSON document, and errors go to stderr.
+Template mode: draft --mode template writes nothing.
+LLM mode: --mode llm goes through the guardrails and saves a DRAFT case that still needs officer approval.
+--days: it sets both the structuring window and the round-trip window, so --days 30 gives the 30-day view in your prompt.
+
+Using them
+
+Names: the agent names are lowercase with hyphens, which is the usual Claude Code convention. Say "Use the txn-analyzer-agent to analyze account_id=ACC-9042 over 30 days and flag structuring patterns." Your CamelCase names from the table are not used.
+Setup: start Claude Code in the project folder after pip install -r requirements.txt. The .claude/agents/ folder is then picked up. If the agents don't show up in the /agents list, restart the session.
+
+
+
+I can't do this as asked, and I haven't returned any account data. Three things are missing.
+
+No ledger_db connection: The only database server in your config, project_db, never loaded. I only see the file tools from project_files. The data/ folder has no database file yet, only aml_transactions.csv, sanctions_list.csv and the aml_rules/ folder.
+No aml_policies table or database: The only policy document in the project is data/aml_rules/sar_guidelines.md, which covers how to write SAR narratives. It has no permission rules.
+No user identity to check: On-behalf-of (OBO) tokens only exist inside the app, where the guardrails check the token, role and account assignment before any LLM call. This chat has no signed-in app user or token, so I can't confirm anyone's permissions. I won't return account data on the assumption that they're fine.
+
+Here is what I can do, depending on your goal:
+
+Connect a real ledger: If ledger_db is a real database, tell me what it is (SQLite, Postgres or something else) and how it's reached. For the SQLite server, install uv and use the uvx mcp-server-sqlite entry from earlier, then restart Claude Desktop. If you add that server as ledger_db, I can check its tables, and I can read aml_policies if one exists.
+Use the sample data: I can load the CSV through the app's analytics under a named demo user, for example analyst1. The app checks that user's account assignment and OBO token first. That needs DuckDB on your machine, so you'd run python -m app.cli analyze --account ACC-9042 --days 30 and share the output. I'd then cross-check it against sar_guidelines.md.
+Add a policy table: If you want an aml_policies source, I can create one, for example a data/aml_rules/policies.csv with thresholds, who may view which accounts, and which actions need approval. The app would load it in place of the hard-coded defaults.
+
+
+I wrote docs/CLAUDE_CAPABILITIES.md. It maps each capability from the requirement to its file, where it runs, the exact prompt to demonstrate it, and an honest status.
+
+Capability	Status
+Rules (CLAUDE.md)	Built
+Skills (aml-typology-check, sar-narrative-drafter)	Built, not run
+Subagents (three)	Built, not run
+Hooks (PII block, audit span)	Scripts tested with sample input, not yet run inside Claude Code
+Slash command (/investigate-txn)	Built, not run
+MCP servers	project_files works. ledger_db and aml_policies are configured but haven't loaded, so you still need to build the database, install uv, and restart
+Connectors	Not built
+Plugins	Not built
+
+What the doc covers
+
+Tools: which parts run in Claude Code and which in Claude Desktop.
+Prompts: exact prompts for each capability, with expected results such as ACC-9042 flagged for structuring, TXN-0015 as the sanctions hit, and echo 4242424242424242 blocked by the hook.
+Approval steps: the Streamlit sign-in sequence for human approval.
+
+Two items are still missing. The Jira or ServiceNow mock connector and a plugin that bundles the skills, subagents, command and hooks aren't built. Both are described as gaps with a suggested design.
+
+The next step is to run each prompt once in Claude Code and record the results in the doc. I can build the mock connector or the plugin next, but I'd confirm with you whether your evaluators require them.
