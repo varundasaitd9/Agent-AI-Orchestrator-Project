@@ -73,3 +73,43 @@ C:/Users/Administrator/Desktop/FinServ/ust-capstone-03a-finserv
 
 
 Claude can’t load or save your settings. Check the commas, quotes, and brackets near line 174 of claude_desktop_config.json, then quit and reopen Claude.
+
+
+
+I am working in the project folder `C:/Users/Administrator/Desktop/FinServ/ust-capstone-03a-finserv`. Using the `project_files` tool:
+1. Create folders: `app/`, `app/agents/`, `app/guardrails/`, `data/`, `tests/`, `ui/`, `.claude/skills/`, `.claude/commands/`.
+2. Create `CLAUDE.md` in the root folder with strict security rules: never log real PII/secrets, always route LLM calls through `app/llm_router.py` (Claude primary + Ollama fallback), and require pytest checks before commits.
+3. Create `requirements.txt` with: `fastapi`, `uvicorn`, `anthropic`, `httpx`, `streamlit`, `duckdb`, `pytest`, `python-dotenv`.
+
+
+
+Create two production-ready files in `C:/Users/Administrator/Desktop/FinServ/ust-capstone-03a-finserv`:
+1. `app/llm_router.py`: Calls `claude-sonnet-5-gama` using `ANTHROPIC_API_KEY`, and if any API/network/timeout error happens, automatically falls back to local Ollama (`http://localhost:11434/api/chat`) and returns which provider answered.
+2. `app/guardrails/middleware.py`: Implements all 6 guardrail layers (24 controls from DJ_GaurdrailsSecurity_App): L1 Gateway/Budget, L2 PII Redaction + Prompt Injection Block + Topic Rail, L3 ReBAC + Document Spotlighting, L4 OBO Token + OPA Policy + HITL flag, L5 Sandbox check, L6 Output DLP + Groundedness + Canary + AI Label + Audit Log.
+Also write `tests/test_guardrails_24.py` to test each layer.
+
+
+
+ANTHROPIC_API_KEY=sk-oqkIpJ0iqsZwBFHhebSRxQ
+ANTHROPIC_MODEL=claude-sonnet-5-gama
+ANTHROPIC_ENDPOINT=https://llmproxy.ustrnd.com/
+
+# Local Open-Source Models (Ollama Fallback)
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.2:1b
+OLLAMA_FAST_MODEL=llama3.2:1b
+OLLAMA_REASONING_MODEL=qwen3.8:27b
+
+# System Configuration
+ENABLE_SECURITY_GUARDRAILS=true
+
+
+
+entity_id,name,entity_type,country,list_source,reason
+SAN-0011,<name exactly as the official list shows it>,ENTITY,<country>,OFAC-SDN,Listed by OFAC
+
+Face - CNN Models (Face net, Face arch)
+Name Search - NLP + Regex
+Address - NLP + Regex
+
+OCR
